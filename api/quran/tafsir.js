@@ -1,9 +1,11 @@
-// GET /api/quran/tafsir?verse_key=2:255&edition=ibn-kathir|tabari
+// GET /api/quran/tafsir?verse_key=2:255&edition=muyassar|saadi|ibn-kathir|tabari
 // Server-side proxy to api.quran.com so the client never talks to a
 // third-party host directly (keeps CORS simple, lets us cache, and hides
 // quran.com's internal resource IDs). Tafsir text doesn't change, so
 // responses are cached hard at the edge.
 const EDITIONS = {
+  "muyassar": { id: 16, nameAr: "التفسير الميسر", nameEn: "Tafsir al-Muyassar" },
+  "saadi": { id: 91, nameAr: "تفسير السعدي", nameEn: "Tafsir al-Sa'di" },
   "ibn-kathir": { id: 14, nameAr: "تفسير ابن كثير", nameEn: "Tafsir Ibn Kathir" },
   "tabari": { id: 15, nameAr: "تفسير الطبري", nameEn: "Tafsir al-Tabari" },
 };
@@ -31,7 +33,7 @@ module.exports = async (req, res) => {
   }
   const edition = EDITIONS[editionKey];
   if (!edition) {
-    res.status(400).json({ error: "Invalid edition. Use ibn-kathir or tabari." });
+    res.status(400).json({ error: "Invalid edition. Use " + Object.keys(EDITIONS).join(", ") + "." });
     return;
   }
 

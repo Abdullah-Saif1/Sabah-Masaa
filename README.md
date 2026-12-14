@@ -26,6 +26,28 @@ sync across devices via a passcode + MongoDB.
 - `scripts/init-db.js` — one-time: adds a TTL index so synced progress
   auto-expires 90 days after its last update.
 
+## Quran reader
+
+The Quran tab opens a full-screen mushaf that follows the printed 15-line
+Madani mushaf line for line (604 pages). Swipe to turn pages; tap a verse to
+highlight it and open a sheet with copy / share / recitation / bookmark /
+favourite and a short tafsir (al-Muyassar by default; "اقرأ المزيد" shows
+the full text and lets you switch to al-Sa'di, Ibn Kathir or al-Tabari).
+
+- `public/data/mushaf/NNN.json`: one file per page with its lines, built by
+  `node scripts/fetch-mushaf-pages.js` from Quran.com word data and
+  committed (no need to re-run it).
+- `api/quran/tafsir.js`: proxies tafsir text from Quran.com.
+- Recitation (Mishary Alafasy, per ayah) streams from EveryAyah.
+- `public/quran-reader.html` only forwards old links to `/#quran`.
+
+## Adhkar counter
+
+The whole dhikr is the tap target. A count stops at its target (use the
+small reset button to start one again), counts belong to the current day
+even if the app stays open past midnight, and syncing keeps the higher
+count per dhikr so taps are never overwritten by an older copy.
+
 ## Local setup
 
 ```
