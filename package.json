@@ -5,7 +5,7 @@
   "description": "Morning and evening Islamic adhkar app with cross-device sync via MongoDB.",
   "scripts": {
     "dev": "vercel dev",
-    "gen-icons": "node scripts/gen-icons.js",
+    "gen-icons": "node scripts/gen-logo.js",
     "build-html": "node scripts/build.js",
     "init-db": "node scripts/init-db.js"
   },

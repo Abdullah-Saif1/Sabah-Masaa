@@ -1,6 +1,6 @@
 {
-  "name": "Sabah & Masaa — Daily Adhkar",
-  "short_name": "Sabah & Masaa",
+  "name": "وذكر",
+  "short_name": "وذكر",
   "description": "Morning and evening Islamic adhkar with Arabic text, translation, and cross-device recitation tracking.",
   "start_url": "/",
   "scope": "/",

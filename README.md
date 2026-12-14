@@ -1,4 +1,4 @@
-# Sabah & Masaa
+# وذكر
 
 Morning and evening Islamic adhkar (أذكار الصباح والمساء) — Arabic text, English
 translation, transliteration, tap-to-count recitation tracking, and optional

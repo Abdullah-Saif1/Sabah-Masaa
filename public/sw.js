@@ -33,7 +33,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Sabah & Masaa", body: "It's prayer time.", prayer: "" };
+  let data = { title: "وذكر", body: "It's prayer time.", prayer: "" };
   if (event.data) {
     try { data = Object.assign(data, event.data.json()); } catch (e) {}
   }
