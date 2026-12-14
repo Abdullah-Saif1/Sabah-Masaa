@@ -7,7 +7,7 @@
 // the actual Quranic text, and a stale cached copy of it is a silent data
 // bug, not just an outdated page. /api/* is always network-only so sync
 // and push subscriptions stay live.
-const CACHE_NAME = "sabah-masaa-v4";
+const CACHE_NAME = "sabah-masaa-v5";
 const SHELL = [
   "/",
   "/index.html",
