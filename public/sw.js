@@ -7,6 +7,10 @@
 // the actual Quranic text, and a stale cached copy of it is a silent data
 // bug, not just an outdated page. /api/* is always network-only so sync
 // and push subscriptions stay live.
+// Stamped by scripts/build.js from the built page. A changed value is what
+// tells open and installed copies that a new version is live. CACHE_NAME is
+// separate on purpose: bumping it throws away the pages people saved offline.
+const BUILD = "0c2a46a22302";
 const CACHE_NAME = "sabah-masaa-v5";
 const SHELL = [
   "/",
