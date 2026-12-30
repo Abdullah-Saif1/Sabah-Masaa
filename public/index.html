@@ -210,6 +210,14 @@ body.evening .hero{background:var(--hero-evening);}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .banner{background:radial-gradient(120% 90% at 0% 0%,rgba(224,143,78,.25),transparent 60%),radial-gradient(120% 100% at 100% 0%,rgba(150,131,214,.3),transparent 55%),var(--surface);color:var(--ink);}}
 .banner-title{font-family:"Amiri",serif;font-weight:700;font-size:1.45rem;line-height:1.5;margin:0;}
 .banner-copy{font-size:.92rem;margin:.35rem 0 0;opacity:.85;line-height:1.7;}
+.installcard{display:flex;align-items:center;gap:.8rem;background:var(--surface);border-radius:1.3rem;padding:.9rem 1rem;margin-top:1rem;box-shadow:var(--shadow-sm);}
+.installcard[hidden]{display:none;}
+.installcard img{width:2.8rem;height:2.8rem;border-radius:.8rem;flex:none;}
+.installcard-text{flex:1;min-width:0;font-size:.74rem;color:var(--ink-soft);line-height:1.6;}
+.installcard-text b{display:block;font-size:.86rem;color:var(--ink);}
+.installcard .chip{flex:none;}
+.installcard-x{border:0;background:none;color:var(--ink-faint);padding:.6rem;margin-inline-end:-.5rem;cursor:pointer;flex:none;}
+.installcard-x svg{width:16px;height:16px;display:block;}
 .banner-fine{font-size:.7rem;opacity:.6;margin:.7rem 0 0;}
 .pillbtn{
   display:inline-flex;align-items:center;gap:.45rem;border:0;cursor:pointer;
@@ -673,6 +681,13 @@ footer.appfoot{margin-top:2.4rem;text-align:center;font-size:.68rem;color:var(--
       <p class="banner-fine">«ألا بذكر الله تطمئن القلوب» — الرعد ٢٨</p>
     </div>
 
+    <div class="installcard" id="install-card" hidden>
+      <img src="/icons/icon-192.png" alt="">
+      <div class="installcard-text"><b>أضف وذكر إلى شاشتك الرئيسية</b>يفتح كتطبيق، ويتحدّث تلقائيًا دون تنزيل.</div>
+      <button type="button" class="chip on" id="install-card-btn">تثبيت</button>
+      <button type="button" class="installcard-x" id="install-card-close" aria-label="إخفاء"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+
     <div class="sectionh"><h2>تقدّم اليوم</h2><button type="button" class="more" data-goto="adhkar">عرض الكل</button></div>
     <div class="statrow">
       <button type="button" class="stat morning" data-goto="adhkar" data-period="morning">
@@ -890,6 +905,15 @@ footer.appfoot{margin-top:2.4rem;text-align:center;font-size:.68rem;color:var(--
       </div>
       <p class="finehint" id="notif-hint">تنبيه عند كل صلاة تختارها أدناه، حتى والتطبيق مغلق.</p>
       <div class="notifgrid" id="notifgrid"></div>
+    </div>
+
+    <div class="setgroup" id="install-group" hidden>
+      <h2 class="setgroup-title">التطبيق</h2>
+      <div class="setrow">
+        <div class="setrow-label">أضف وذكر إلى شاشتك الرئيسية</div>
+        <button type="button" class="chip" id="install-btn">تثبيت</button>
+      </div>
+      <p class="finehint" id="install-hint">يفتح كتطبيق، ويتحدّث تلقائيًا دون تنزيل.</p>
     </div>
 
     <div class="setgroup">
@@ -1119,6 +1143,16 @@ var EN = {
   "مشاركة": "Share",
   "نسخ": "Copy",
   "الأقسام": "Sections",
+
+  /* install */
+  "التطبيق": "App",
+  "تثبيت": "Install",
+  "إخفاء": "Hide",
+  "أضف وذكر إلى شاشتك الرئيسية": "Add وذكر to your Home screen",
+  "يفتح كتطبيق، ويتحدّث تلقائيًا دون تنزيل.": "Opens like an app and updates itself, with nothing to download.",
+  "اضغط زر المشاركة في المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».": "Tap your browser’s Share button, then choose “Add to Home Screen”.",
+  "افتح قائمة المتصفح، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».": "Open your browser’s menu, then choose “Install app” or “Add to Home screen”.",
+  "على الآيفون: أضف وذكر إلى الشاشة الرئيسية أولًا، ثم افتحه منها وفعّل التنبيهات.": "On iPhone: add وذكر to your Home Screen first, then open it from there and turn on reminders.",
 
   /* adhkar */
   "حصن المسلم": "Hisn al-Muslim",
@@ -1893,16 +1927,86 @@ if("serviceWorker" in navigator){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("/sw.js").catch(function(){});
   });
-  // When a new service worker takes over (a fresh deploy landed), reload
-  // once automatically so the update is visible on this load instead of
-  // requiring a second manual refresh to "notice" it.
-  var swRefreshed = false;
-  navigator.serviceWorker.addEventListener("controllerchange", function(){
-    if (swRefreshed) return;
-    swRefreshed = true;
+  // Every deploy changes sw.js (scripts/build.js stamps it), so a new service
+  // worker taking over means a new version is live. An installed app is often
+  // resumed rather than reopened, so look for one on every return to it, and
+  // reload when that will not interrupt anyone: as they leave or come back,
+  // never while the mushaf is open or something is being typed.
+  var hadController = !!navigator.serviceWorker.controller;
+  var updateReady = false, resumedAt = Date.now(), lastUpdateCheck = Date.now(), touched = false;
+  function busy(){
+    var a = document.activeElement;
+    return !document.getElementById("mushaf").hidden || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  }
+  function applyUpdate(){
+    if (!updateReady || busy()) return;
+    updateReady = false;
     location.reload();
+  }
+  ["pointerdown", "keydown"].forEach(function(type){
+    document.addEventListener(type, function(){ touched = true; }, { capture: true, passive: true });
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    // The very first visit also gets here; that page is already current.
+    if (!hadController) { hadController = true; return; }
+    updateReady = true;
+    if (document.hidden || (!touched && Date.now() - resumedAt < 10000)) applyUpdate();
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) { resumedAt = Date.now(); touched = false; }
+    if (updateReady) { applyUpdate(); return; }
+    if (document.hidden || Date.now() - lastUpdateCheck < 60000) return;
+    lastUpdateCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then(function(reg){ return reg && reg.update(); }).catch(function(){});
   });
 }
+
+/* ---------- install to the Home screen ---------- */
+(function(){
+  var DISMISS_KEY = "sabahmasaa:install-hidden";
+  var promptEvent = null;
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var mobile = ios || /Android/.test(navigator.userAgent);
+  // Already installed, or running inside the phone app's WebView.
+  var installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true
+    || !!window.ReactNativeWebView || /WadhakkirApp/.test(navigator.userAgent);
+  // iPhone only allows web notifications once the site is on the Home Screen.
+  window.needsInstallForPush = function(){ return ios && !installed; };
+
+  var card = document.getElementById("install-card");
+  var group = document.getElementById("install-group");
+  var hint = document.getElementById("install-hint");
+  function paint(){
+    var dismissed = false;
+    try { dismissed = localStorage.getItem(DISMISS_KEY) === "1"; } catch(e){}
+    var can = !installed && (mobile || !!promptEvent);
+    group.hidden = !can;
+    card.hidden = !can || dismissed;
+  }
+  function install(){
+    if (promptEvent) {
+      var e = promptEvent;
+      promptEvent = null; // the browser allows each event to be used once
+      e.prompt();
+      return;
+    }
+    hint.textContent = ios
+      ? t("اضغط زر المشاركة في المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».")
+      : t("افتح قائمة المتصفح، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+    if (location.hash !== "#settings") location.hash = "settings";
+    setTimeout(function(){ group.scrollIntoView({ block: "center" }); }, 60);
+  }
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); promptEvent = e; paint(); });
+  window.addEventListener("appinstalled", function(){ installed = true; promptEvent = null; paint(); });
+  document.getElementById("install-btn").addEventListener("click", install);
+  document.getElementById("install-card-btn").addEventListener("click", install);
+  document.getElementById("install-card-close").addEventListener("click", function(){
+    try { localStorage.setItem(DISMISS_KEY, "1"); } catch(e){}
+    paint();
+    card.hidden = true;
+  });
+  paint();
+})();
 </script>
 <script type="module">
 import * as Adhan from "/vendor/adhan/Adhan.js";
@@ -2498,6 +2602,10 @@ function pushResubscribeQuiet(){
   }).catch(function(){});
 }
 function enablePush(){
+  if (window.needsInstallForPush()) {
+    setNotifStatus(t("على الآيفون: أضف وذكر إلى الشاشة الرئيسية أولًا، ثم افتحه منها وفعّل التنبيهات."), "err");
+    return;
+  }
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     setNotifStatus(t("التنبيهات غير مدعومة في هذا المتصفح."), "err");
     return;

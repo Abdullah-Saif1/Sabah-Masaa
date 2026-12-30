@@ -2,6 +2,7 @@
   "name": "وذكر",
   "short_name": "وذكر",
   "description": "Morning and evening Islamic adhkar with Arabic text, translation, and cross-device recitation tracking.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

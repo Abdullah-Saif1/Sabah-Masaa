@@ -76,6 +76,15 @@ vercel --prod
 Make sure `MONGODB_URI` is set as an environment variable on the Vercel
 project (Production + Preview) — see `vercel env add MONGODB_URI`.
 
+## How updates reach people
+
+People open the site or add it to their Home screen (Settings > App), so a
+deploy is the release: nothing to download. Always run `npm run build-html`
+before deploying. It stamps `public/sw.js` with a hash of the page, which is how
+open and installed copies notice the new version. They check when the app is
+opened or returned to, and reload without interrupting someone who is reading
+the mushaf or typing.
+
 ## How sync works
 
 There's no login. The first device that taps "Create a new code" gets a
